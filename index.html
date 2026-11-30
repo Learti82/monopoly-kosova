@@ -431,7 +431,7 @@ input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(
     <section class="panel" id="pfPanel" hidden></section>
     <section class="panel" id="playersPanel"><h2>Lojtarët</h2><div class="players" id="players"></div></section>
     <section class="panel" id="logPanel"><h2>Ngjarjet</h2><div class="log" id="log"></div></section>
-    <p class="note credline" style="margin:0">Fotot: Wikimedia Commons. <button class="btn sm" data-ui="credits">Autorët e fotove</button> · Versioni 19.11 (v14)</p>
+    <p class="note credline" style="margin:0">Fotot: Wikimedia Commons. <button class="btn sm" data-ui="credits">Autorët e fotove</button> · Versioni 30.11 (v15)</p>
   </aside>
 </div>
 <div id="modal"></div>
@@ -520,6 +520,14 @@ const CARDS={
   {x:'Komuna të jep leje ndërtimi: një shtëpi falas në grupin tënd më të mirë. Pa grup të plotë merr €100.',a:'fh',v:100},
   {x:'Fitove maratonën në Parkun e Gërmisë: merr €75.',a:'m',v:75},
   {x:'Gjobë parkimi në qendër të Prishtinës: €40.',a:'m',v:-40},
+  {x:'Tërmet! Çdo pronë jotja me ndërtesa humb një shtëpi, pa kompensim.',a:'quake'},
+  {x:'Zjarr! Hoteli yt më i shtrenjtë digjet: mbeten vetëm 2 shtëpi. Pa hotel: paguaj €100.',a:'fire',v:100},
+  {x:'Inspektimi i ndërtimeve: paguaj €60 për çdo shtëpi dhe €250 për çdo hotel.',a:'rep',v:[60,250]},
+  {x:'Sezoni turistik! Deri në fund të raundit të ardhshëm të gjitha qiratë janë dyfish.',a:'season'},
+  {x:'Rrota e fatit: ndërron paratë me lojtarin që ka më pak para.',a:'swapcash'},
+  {x:'Shpronësim: Komuna merr pronën tënde më të lirë pa ndërtesa dhe të paguan vetëm gjysmën. Pa prona: paguaj €100.',a:'expro',v:100},
+  {x:'Kthehu te NISU, por këtë herë pa marrë €200.',a:'back0'},
+  {x:'Ndalim ndërtimi nga Komuna: për 3 raundet e ardhshme nuk mund të ndërtosh.',a:'nobuild',v:3},
  ],
  ch:[
   {x:'Shko te NISU. Merr €200.',a:'to',v:0},
@@ -550,6 +558,14 @@ const CARDS={
   {x:'Bursë studimi nga Komuna: merr €150.',a:'m',v:150},
   {x:'Fatura e rrymës erdhi shumë e lartë: paguaj €60.',a:'m',v:-60},
   {x:'Shko te NISU: merr €200 dhe €50 bonus nga Arka.',a:'to',v:0,b:50},
+  {x:'Auditim tatimor: paguaj 20% të parave që ke në dorë.',a:'ctax',v:20},
+  {x:'Taksë mbi pasurinë: paguaj 10% të vlerës së gjithë pasurisë (para, prona dhe ndërtesa).',a:'wtax',v:10},
+  {x:'Grevë e qiramarrësve: në 2 radhët e tua të ardhshme nuk mbledh qira nga askush.',a:'strike',v:2},
+  {x:'Kriza ekonomike: çdo lojtar i paguan €100 Bankës.',a:'allpay',v:100},
+  {x:'Drejtësi sociale: lojtari më i pasur i paguan €50 secilit lojtar tjetër.',a:'robin',v:50},
+  {x:'Përmbytje: paguaj €40 për çdo shtëpi dhe €150 për çdo hotel për riparime.',a:'rep',v:[40,150]},
+  {x:'Fitove tenderin e Komunës: merr €250.',a:'m',v:250},
+  {x:'Sezoni turistik! Deri në fund të raundit të ardhshëm të gjitha qiratë janë dyfish.',a:'season'},
  ]};
 const PCOL=['#e63946','#1d7fd6','#22a05a','#ef9f0f','#8e44ad','#0f9ea8'];
 const ICON={
@@ -622,7 +638,8 @@ function isMine(pi){return pi!=null&&st&&P(pi)&&!P(pi).bot&&!P(pi).out&&P(pi).de
 function engine(){return role!=='guest'}
 
 /* ======================= RENT ======================= */
-function rentOf(i,opt={}){
+function rentOf(i,opt={}){const b=st.rentBoost&&st.turnNo<=st.rentBoost.until?st.rentBoost.mult:1;return Math.round(baseRent(i,opt)*b)}
+function baseRent(i,opt={}){
   const s=S[i],o=st.own[i]; if(!o||o.m) return 0;
   if(s.t==='st'){ if(o.h>0) return s.r[o.h]; return s.r[0]*(ownsAll(o.o,s.g)?2:1); }
   if(s.t==='tr'){ const n=TR.filter(k=>st.own[k]&&st.own[k].o===o.o).length; return 25*Math.pow(2,n-1)*(opt.trMult||1); }
@@ -675,6 +692,7 @@ async function land(pi,opt={}){
     if(o.m){st.msg=esc(s.n)+' është e hipotekuar. Nuk paguhet qira.';log(pname(pi)+' qëndroi në '+esc(s.n)+' (e hipotekuar).');return}
     let ro=opt;
     if(s.t==='ut'&&opt.util10){const a=d6(),b=d6();ro={util10:true,utilRoll:a+b};log(pname(pi)+' hodhi '+(a+b)+' për shërbimin komunal.')}
+    if(P(o.o).noCollect>0){st.msg=esc(P(o.o).name)+' ka grevë të qiramarrësve: '+esc(p.name)+' nuk paguan qira.';log(pname(pi)+' nuk paguan qira në '+esc(s.n)+' (grevë te '+pname(o.o)+').');return}
     if(p.noRent>0){p.noRent--;st.msg=esc(p.name)+' përdori kartën e mikpritjes: nuk paguan qira në '+esc(s.n)+'.';log(pname(pi)+' përdori kartën e mikpritjes në '+esc(s.n)+' – pa qira.');return}
     const r=rentOf(i,ro);
     st.msg=esc(p.name)+' paguan qira '+eur(r)+' te '+esc(P(o.o).name)+'.';
@@ -716,6 +734,27 @@ async function drawCard(pi,k){
     case 'per': {const amt=c.v*propsOf(pi).length; p.money+=amt; log(pname(pi)+' mori '+eur(amt)+' qira nga banesat.'); break}
     case 'fh': {const i=freeHouseTarget(pi); if(i!=null){const o=st.own[i]; if(o.h===4){st.hotels--;st.houses+=4}else st.houses--; o.h++; log(pname(pi)+' ndërtoi falas '+(o.h===5?'një hotel':'një shtëpi')+' në '+esc(S[i].n)+'.'); sfx('build')} else {p.money+=c.v; log(pname(pi)+' mori '+eur(c.v)+' nga Komuna.')} break}
     case 'um': {const ms=propsOf(pi).filter(i=>st.own[i].m).sort((a,b)=>S[b].p-S[a].p); if(ms.length){st.own[ms[0]].m=false; log(pname(pi)+' shleu falas hipotekën e '+esc(S[ms[0]].n)+'.')} else {p.money+=c.v; log(pname(pi)+' mori '+eur(c.v)+' nga Banka.')} break}
+    case 'quake': {let n=0; propsOf(pi).forEach(i=>{const o=st.own[i]; if(!o.h)return; n++;
+        if(o.h===5){if(st.houses>=4){st.houses-=4;st.hotels++;o.h=4}else{st.hotels++;o.h=0}}else{o.h--;st.houses++}});
+      log(n?pname(pi)+' humbi një ndërtesë në '+n+' prona nga tërmeti.':pname(pi)+' nuk kishte ndërtesa – tërmeti s\'i bëri dëm.'); break}
+    case 'fire': {const hs=propsOf(pi).filter(i=>st.own[i].h===5).sort((a,b)=>S[b].p-S[a].p);
+      if(hs.length){const o=st.own[hs[0]]; st.hotels++; if(st.houses>=2){st.houses-=2;o.h=2}else o.h=0; log('Zjarr! Hoteli i '+pname(pi)+' në '+esc(S[hs[0]].n)+' u dogj.')}
+      else pay(pi,[{to:null,amt:c.v}],'Zjarr'); break}
+    case 'season': st.rentBoost={until:st.turnNo+1,mult:2}; log('Sezoni turistik: qiratë janë dyfish deri në fund të raundit '+(st.turnNo+1)+'.'); break;
+    case 'swapcash': {const others=active().filter(j=>j!==pi); if(!others.length)break; const q=others.reduce((x,y)=>P(y).money<P(x).money?y:x);
+      if(P(q).money<p.money){const t=p.money; p.money=P(q).money; P(q).money=t; log(pname(pi)+' ndërroi paratë me '+pname(q)+'.')} else log(pname(pi)+' ka më pak para se të gjithë – rrota nuk ndryshon asgjë.'); break}
+    case 'expro': {const c2=propsOf(pi).filter(i=>!(S[i].t==='st'&&groupHasBuildings(S[i].g))).sort((a,b)=>S[a].p-S[b].p);
+      if(c2.length){const i=c2[0],paid=st.own[i].m?0:S[i].p/2; delete st.own[i]; p.money+=paid; log('Komuna shpronësoi '+esc(S[i].n)+' nga '+pname(pi)+(paid?' dhe pagoi '+eur(paid):'')+'.')}
+      else pay(pi,[{to:null,amt:c.v}],'Shpronësim'); break}
+    case 'back0': p.pos=0; renderCells(); log(pname(pi)+' u kthye te NISU pa marrë para.'); break;
+    case 'nobuild': p.noBuild=st.turnNo+c.v; log(pname(pi)+' nuk mund të ndërtojë deri në raundin '+p.noBuild+'.'); break;
+    case 'ctax': {const amt=Math.round(p.money*c.v/100/10)*10; if(amt>0)pay(pi,[{to:null,amt}],'Auditim tatimor'); break}
+    case 'wtax': {const amt=Math.round(netWorth(pi)*c.v/100/10)*10; if(amt>0)pay(pi,[{to:null,amt}],'Taksë mbi pasurinë'); break}
+    case 'strike': p.noCollect=(p.noCollect||0)+c.v; log(pname(pi)+' nuk mbledh qira në '+c.v+' radhët e ardhshme (grevë).'); break;
+    case 'allpay': {active().filter(j=>j!==pi).forEach(j=>{if(P(j).money<c.v)autoRaise(j,c.v);if(P(j).money>=c.v){P(j).money-=c.v;log(pname(j)+' i pagoi '+eur(c.v)+' Bankës.')}else bankrupt(j,null)});
+      if(st.winner==null&&!p.out)pay(pi,[{to:null,amt:c.v}],'Kriza ekonomike'); break}
+    case 'robin': {const a=active(); if(a.length<2)break; const r=a.reduce((x,y)=>P(y).money>P(x).money?y:x);
+      if(r===pi)pay(pi,a.filter(j=>j!==pi).map(j=>({to:j,amt:c.v})),'Drejtësi sociale'); else a.filter(j=>j!==r).forEach(j=>{if(!P(r).out)forcePay(r,c.v,j)}); break}
     case 'rich': {const a=active(); if(a.length>1){const r=a.reduce((x,y)=>P(y).money>P(x).money?y:x), q=a.reduce((x,y)=>P(y).money<P(x).money?y:x); if(r!==q)forcePay(r,c.v,q)} break}
     case 'back': await walk(pi,-3); await land(pi); break;
     case 'ntr': {let t=TR.find(x=>x>p.pos);if(t===undefined)t=TR[0];await moveTo(pi,t);await land(pi,{trMult:2});break}
@@ -779,9 +818,32 @@ function declareBankrupt(){
 }
 
 /* ======================= BUILD / MORTGAGE ======================= */
+/* one more level on every property of your full sets (or one group), evenly, as far as the cash goes */
+function buildPlan(pi,g){
+  const p=P(pi); if(p.noBuild>=st.turnNo)return [];
+  let money=p.money,houses=st.houses,hotels=st.hotels; const plan=[], lvl={};
+  const groups=[...new Set(monopolyProps(pi).map(i=>S[i].g))].filter(x=>!g||x===g).sort((a,b)=>GSTR[b]-GSTR[a]);
+  for(const gg of groups){const ids=groupOf(gg); if(ids.some(k=>st.own[k].m))continue; ids.forEach(k=>lvl[k]=st.own[k].h);
+    const start=Math.min(...ids.map(k=>lvl[k]));
+    for(const i of ids.slice().sort((a,b)=>lvl[a]-lvl[b])){const h=lvl[i]; if(h>=5||h>start)continue; if(h>Math.min(...ids.map(k=>lvl[k])))continue;
+      const c=GR[gg].h; if(money<c)break; if(h===4){if(hotels<1)continue;hotels--;houses+=4}else{if(houses<1)continue;houses--}
+      lvl[i]=h+1; money-=c; plan.push(i)}}
+  return plan;
+}
+function buildAll(g){
+  const pi=st.cur; if(!canManage(pi))return; const plan=buildPlan(pi,g); let n=0,cost=0;
+  plan.forEach(i=>{if(canBuild(i)){cost+=GR[S[i].g].h;build(i);n++}});
+  if(n){st.msg=esc(P(pi).name)+' ndërtoi '+n+' herë për '+eur(cost)+'.'} render();
+}
+function buildAllBtn(pi){
+  if(!monopolyProps(pi).length)return '';
+  const plan=buildPlan(pi), cost=plan.reduce((a,i)=>a+GR[S[i].g].h,0);
+  if(P(pi).noBuild>=st.turnNo)return '<p class="note">Ndalim ndërtimi deri në raundin '+P(pi).noBuild+'.</p>';
+  return '<div class="row" style="margin-top:8px"><button class="btn gold" data-act="buildAll" '+(plan.length?'':'disabled')+'>Ndërto në të gjitha'+(plan.length?' (+'+plan.length+', −'+eur(cost)+')':'')+'</button></div>';
+}
 function canBuild(i){
   const s=S[i],o=st.own[i]; if(!o||s.t!=='st')return false;
-  if(!ownsAll(o.o,s.g))return false; const g=groupOf(s.g);
+  if(!ownsAll(o.o,s.g))return false; if(P(o.o).noBuild>=st.turnNo)return false; const g=groupOf(s.g);
   if(g.some(k=>st.own[k].m))return false;
   if(o.h>=5)return false;
   if(o.h>Math.min(...g.map(k=>st.own[k].h)))return false;
@@ -855,6 +917,7 @@ function endTurn(force){
   if(st.winner!=null){render();return}
   st.offer=null;
   st.extraRoll=false;
+  if(curP().noCollect>0)curP().noCollect--;
   let n=st.cur;
   for(let guard=0;guard<st.players.length*3;guard++){const prev=n;n=(n+1)%st.players.length;if(n<=prev)st.turnNo++;if(P(n).out)continue;
     if(P(n).skip>0&&active().length>1){P(n).skip--;log(pname(n)+' humb radhën (bllokadë).');continue}break}
@@ -1185,7 +1248,7 @@ function pfHTML(pi){
   let houses=0,hotels=0; mine.forEach(i=>{const h=st.own[i].h;if(h===5)hotels++;else houses+=h});
   const head='<div class="pf-head"><div><div class="pf-k">Para në dorë</div><div class="pf-v">'+eur(p.money)+'</div></div><div><div class="pf-k">Vlera totale</div><div class="pf-v">'+eur(netWorth(pi))+'</div></div>'+
     '<div><div class="pf-k">Prona</div><div class="pf-v">'+mine.length+'</div></div><div><div class="pf-k">Shtëpi · Hotele</div><div class="pf-v">'+houses+' · '+hotels+'</div></div></div>'+
-    (p.cards.length?'<p class="note">Ka '+p.cards.length+' letër "Dil nga burgu falas".</p>':'')+(p.noRent?'<p class="note">Ka '+p.noRent+' kartë mikpritjeje (pa qira herën tjetër).</p>':'')+(p.skip?'<p class="note">Do të humbë radhën e ardhshme.</p>':'')+(p.jail?'<p class="note">Është në burg.</p>':'')+(p.out?'<p class="note" style="color:var(--danger)">Ka falimentuar.</p>':'');
+    (p.cards.length?'<p class="note">Ka '+p.cards.length+' letër "Dil nga burgu falas".</p>':'')+(p.noRent?'<p class="note">Ka '+p.noRent+' kartë mikpritjeje (pa qira herën tjetër).</p>':'')+(p.skip?'<p class="note">Do të humbë radhën e ardhshme.</p>':'')+(p.noCollect?'<p class="note">Grevë: nuk mbledh qira në '+p.noCollect+' radhë.</p>':'')+(p.noBuild>=st.turnNo?'<p class="note">Nuk mund të ndërtojë deri në raundin '+p.noBuild+'.</p>':'')+(p.jail?'<p class="note">Është në burg.</p>':'')+(p.out?'<p class="note" style="color:var(--danger)">Ka falimentuar.</p>':'');
   if(!mine.length)return tabs+head+'<p class="note" style="margin-top:12px">'+esc(p.name)+' ende nuk ka blerë asnjë pronë.</p>';
   const groups=[];
   Object.keys(GR).forEach(g=>{const ids=groupOf(g),own=ids.filter(i=>st.own[i]&&st.own[i].o===pi);if(own.length)groups.push({c:GR[g].c,t:'Grupi '+GR[g].n.toLowerCase(),ids:own,n:ids.length})});
@@ -1219,7 +1282,7 @@ function renderPortfolio(){
 const GAME={
   roll:()=>roll(), buy, auction:startAuction, bid:n=>aBid(+n), pass:aPass, endTurn:()=>endTurn(),
   payJail, useCard:useJailCard, payDebt, bankrupt:declareBankrupt, smartPay,
-  build:i=>{build(+i);render()}, sell:i=>{if(!buyLock())sellHouse(+i);render()}, mort:i=>{if(!buyLock())mortgage(+i);render()}, unmort:i=>{unmortgage(+i);render()},
+  build:i=>{build(+i);render()}, buildAll:g=>buildAll(g&&GR[g]?g:null), sell:i=>{if(!buyLock())sellHouse(+i);render()}, mort:i=>{if(!buyLock())mortgage(+i);render()}, unmort:i=>{unmortgage(+i);render()},
   offer:t=>makeOffer(t), tAccept:()=>offerReply(true), tReject:()=>offerReply(false), tCancel:()=>{st.offer=null;st.msg='Oferta u anulua.';render()},
 };
 function actorOf(name,arg){
@@ -1229,6 +1292,7 @@ function actorOf(name,arg){
   if(name==='payDebt'||name==='bankrupt'||name==='smartPay')return a&&a.k==='debt'?a.pi:null;
   if(name==='tAccept'||name==='tReject')return st.offer?st.offer.b:null;
   if(name==='tCancel')return st.offer?st.offer.a:null;
+  if(name==='buildAll')return canManage(st.cur)?st.cur:null;
   if(['build','sell','mort','unmort'].includes(name)){const o=st.own[+arg];return o&&canManage(o.o)?o.o:null}
   if(a&&a.k==='auction')return null;
   return st.cur;
@@ -1490,7 +1554,7 @@ function renderCenter(){
   const right=st.card?'<div class="card '+st.card.k+'"><div class="k">'+(st.card.k==='sh'?'Shans':'Arka e Komunitetit')+'</div><p>'+esc(st.card.x)+'</p></div>':'<div class="msg">'+(st.msg||'')+'</div>';
   const h=post+'<div>'+right+'</div>';
   if(centerEls.info._h!==h){centerEls.info.innerHTML=h;centerEls.info._h=h}
-  centerEls.foot.innerHTML='Raundi '+st.turnNo+'<br>Shtëpi '+st.houses+' · Hotele '+st.hotels;
+  centerEls.foot.innerHTML=(st.rentBoost&&st.turnNo<=st.rentBoost.until?'<b style="color:#ffd54a">Sezoni turistik: qira ×2</b><br>':'')+'Raundi '+st.turnNo+'<br>Shtëpi '+st.houses+' · Hotele '+st.hotels;
   const can=canRollNow();
   centerEls.tray.classList.toggle('can',can);
   centerEls.tray.dataset.hint=P(st.cur).jail?'Prek zaret – provo dyshe':'Prek zaret';
@@ -1504,7 +1568,7 @@ function canRollNow(){return !busy&&!rollingAnim&&st.winner==null&&st.phase==='r
 function renderPlayers(){
   const ph=st.players.map((p,i)=>{
     let gp2=null;const chips=sortedProps(i).map(k=>{const ng=gp2!==null&&groupKey(k)!==gp2;gp2=groupKey(k);return '<span class="chip'+(st.own[k].m?' m':'')+(ng?' ng':'')+'" title="'+esc(S[k].n)+'" style="background:'+(S[k].g?GR[S[k].g].c:'#8d99a8')+'"></span>'}).join('');
-    const tags=(p.bot?' <span class="badge b">'+(p.away?'Shkëputur':'Bot')+'</span>':'')+(isMine(i)&&st.online?' <span class="badge y">Ti</span>':'')+(p.jail?' <span class="badge j">Në burg</span>':'')+(p.cards.length?' <span class="badge">Letër lirimi ×'+p.cards.length+'</span>':'')+(p.noRent?' <span class="badge y">Pa qira ×'+p.noRent+'</span>':'')+(p.skip?' <span class="badge j">Humb radhën</span>':'');
+    const tags=(p.bot?' <span class="badge b">'+(p.away?'Shkëputur':'Bot')+'</span>':'')+(isMine(i)&&st.online?' <span class="badge y">Ti</span>':'')+(p.jail?' <span class="badge j">Në burg</span>':'')+(p.cards.length?' <span class="badge">Letër lirimi ×'+p.cards.length+'</span>':'')+(p.noRent?' <span class="badge y">Pa qira ×'+p.noRent+'</span>':'')+(p.skip?' <span class="badge j">Humb radhën</span>':'')+(p.noCollect?' <span class="badge j">Grevë ×'+p.noCollect+'</span>':'')+(p.noBuild>=st.turnNo?' <span class="badge j">Pa ndërtim</span>':'');
     return '<div class="pl'+(i===st.cur&&st.winner==null?' cur':'')+(p.out?' out':'')+'" data-ui="pf" data-arg="'+i+'" role="button" tabindex="0" title="Shih portofolin e '+esc(p.name)+'">'+figSVG(figOf(p,i),p.color,'pw')+
       '<div style="min-width:0"><div class="nm2">'+esc(p.name)+tags+'</div>'+(i===decisionActor()&&st.deadline?'<div class="tbar mini" hidden><i></i><b></b></div>':'')+'<div class="sub">'+esc(S[p.pos].n)+'</div><div class="chips">'+chips+'</div></div><span class="money">'+eur(p.money)+'</span></div>';
   }).join('');
@@ -1549,10 +1613,10 @@ function buildActions(el){
       h+='<p class="lead">Je në burg (përpjekja '+(p.jailTurns+1)+' nga 3).</p><p class="note">Hidh dyshe për të dalë, paguaj '+eur(50)+' ose përdor letrën e lirimit. '+(p.jailTurns>=2?'Kjo është hedhja e fundit: del falas me këtë hedhje.':'Pas hedhjes së tretë del falas.')+'</p>'+
         '<div class="row"><button class="btn pri" data-act="roll" '+(busy?'disabled':'')+'>'+(p.jailTurns>=2?'Hidh zaret – del falas':'Hidh zaret')+'</button>'+(p.jailTurns>=2?'':'<button class="btn" data-act="payJail" '+(p.money<50?'disabled':'')+'>Paguaj '+eur(50)+' (s\'është e detyrueshme)</button>')+(p.cards.length?'<button class="btn gold" data-act="useCard">Përdor letrën</button>':'')+'</div>';
     }else{
-      h+='<p class="lead">'+(st.msg||'Hidh zaret.')+'</p><div class="row"><button class="btn pri" data-act="roll" '+(busy?'disabled':'')+'>Hidh zaret</button><button class="btn" data-ui="trade" '+(busy?'disabled':'')+'>Bëj marrëveshje</button></div>';
+      h+='<p class="lead">'+(st.msg||'Hidh zaret.')+'</p><div class="row"><button class="btn pri" data-act="roll" '+(busy?'disabled':'')+'>Hidh zaret</button><button class="btn" data-ui="trade" '+(busy?'disabled':'')+'>Bëj marrëveshje</button></div>'+buildAllBtn(st.cur);
     }
   }else if(st.phase==='end'){
-    h+='<p class="lead">'+(st.msg||'')+'</p><p class="note hint">Mund të ndërtosh, hipotekosh ose tregtosh para se ta mbyllësh radhën.</p><div class="row"><button class="btn pri" data-act="endTurn">Përfundo radhën</button><button class="btn" data-ui="trade">Bëj marrëveshje</button></div>';
+    h+='<p class="lead">'+(st.msg||'')+'</p><p class="note hint">Mund të ndërtosh, hipotekosh ose tregtosh para se ta mbyllësh radhën.</p><div class="row"><button class="btn pri" data-act="endTurn">Përfundo radhën</button><button class="btn" data-ui="trade">Bëj marrëveshje</button></div>'+buildAllBtn(st.cur);
   }else{
     h+='<p class="lead">'+(st.msg||'…')+'</p>';
   }
@@ -1722,6 +1786,7 @@ function openDeed(i){
   if(o&&isMine(o.o)&&canManage(o.o)){
     const c=s.g?GR[s.g].h:0;
     btns='<div class="row">'+
+      (s.t==='st'&&ownsAll(o.o,s.g)&&buildPlan(o.o,s.g).length>1?'<button class="btn gold" data-act="buildAll" data-arg="'+s.g+'">Ndërto në gjithë grupin (+'+buildPlan(o.o,s.g).length+', −'+eur(buildPlan(o.o,s.g).length*GR[s.g].h)+')</button>':'')+
       (s.t==='st'?'<button class="btn pri" data-act="build" data-arg="'+i+'" '+(canBuild(i)?'':'disabled')+'>'+(o.h===4?'Ndërto hotel':'Ndërto shtëpi')+' (−'+eur(c)+')</button>'+
        '<button class="btn" data-act="sell" data-arg="'+i+'" '+(canSell(i)&&!buyLock()?'':'disabled')+'>Shit ndërtesë (+'+eur(c/2)+')</button>':'')+
       (o.m?'<button class="btn gold" data-act="unmort" data-arg="'+i+'" '+(canUnmortgage(i)?'':'disabled')+'>Shlyej hipotekën (−'+eur(unmortCost(i))+')</button>'
@@ -2191,7 +2256,7 @@ function openMenu(){
     '<button class="btn" data-ui="sound">Efektet zanore: '+(soundOn?'po':'jo')+'</button>'+
     '<button class="btn" data-ui="rules">Rregullat</button>'+
     '<button class="btn" data-ui="setup">Lojë e re</button>'+
-    '<button class="btn" data-ui="credits">Autorët e fotove</button></div><p class="note" style="margin-top:12px">Versioni 19.11 (v14)</p>');
+    '<button class="btn" data-ui="credits">Autorët e fotove</button></div><p class="note" style="margin-top:12px">Versioni 30.11 (v15)</p>');
 }
 function openLog(){modalState={k:'logs'};showModal('<button class="btn sm x" data-ui="close">Mbyll</button><h3>Ngjarjet</h3><div class="log" style="max-height:none">'+st.log.slice(0,60).map(l=>'<div>'+l+'</div>').join('')+'</div>')}
 function openRoomSheet(){

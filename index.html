@@ -359,9 +359,9 @@ input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(
   #playersPanel{order:2;flex:0 0 auto;padding:0;background:none;border:0}
   #playersPanel h2{display:none}
   .board-wrap{order:3;flex:1 1 auto;min-height:0;container-type:size;align-items:center;justify-content:center;padding:3px;border-radius:10px}
-  .body .nm{display:none}
-  .body{padding:.15cqw}
-  .ico{width:5cqw;height:5cqw}
+  .body .nm{font-size:1.5cqw;text-transform:none;letter-spacing:-.03em;line-height:1.1;font-weight:800}
+  .body{padding:.15cqw;gap:.1cqw}
+  .ico{width:4.6cqw;height:4.6cqw}
   .board{--bw:min(calc(100cqw - 6px),calc(100cqh - 6px))}
   .board.tilt{transform:rotateX(15deg) scale(.99)}
   .board.tilt .pawn svg,.board.tilt .mfloat,.board.tilt .bld img{position:relative;z-index:1;transform:rotateX(-15deg)}
@@ -403,9 +403,9 @@ input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(
   .board{--bw:calc(100dvh - 16px)}
   .board-wrap{container-type:normal}
   .board.tilt{transform:rotateX(12deg) scale(.99)}
-  .body .nm{display:none}
-  .body{padding:.15cqw}
-  .ico{width:5cqw;height:5cqw}
+  .body .nm{font-size:1.5cqw;text-transform:none;letter-spacing:-.03em;line-height:1.1;font-weight:800}
+  .body{padding:.15cqw;gap:.1cqw}
+  .ico{width:4.6cqw;height:4.6cqw}
   .board.tilt .pawn svg,.board.tilt .mfloat,.board.tilt .bld img{position:relative;z-index:1;transform:rotateX(-12deg)}
   .ibtn span{display:none}
   .brand{display:none}
@@ -438,7 +438,7 @@ input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(
     <section class="panel" id="pfPanel" hidden></section>
     <section class="panel" id="playersPanel"><h2>Lojtarët</h2><div class="players" id="players"></div></section>
     <section class="panel" id="logPanel"><h2>Ngjarjet</h2><div class="log" id="log"></div></section>
-    <p class="note credline" style="margin:0">Fotot: Wikimedia Commons. <button class="btn sm" data-ui="credits">Autorët e fotove</button> · Versioni 4.12 (v17)</p>
+    <p class="note credline" style="margin:0">Fotot: Wikimedia Commons. <button class="btn sm" data-ui="credits">Autorët e fotove</button> · Versioni 4.12 (v18)</p>
   </aside>
 </div>
 <div id="modal"></div>
@@ -2267,7 +2267,7 @@ function openMenu(){
     '<button class="btn" data-ui="sound">Efektet zanore: '+(soundOn?'po':'jo')+'</button>'+
     '<button class="btn" data-ui="rules">Rregullat</button>'+
     '<button class="btn" data-ui="setup">Lojë e re</button>'+
-    '<button class="btn" data-ui="credits">Autorët e fotove</button></div><p class="note" style="margin-top:12px">Versioni 4.12 (v17)</p>');
+    '<button class="btn" data-ui="credits">Autorët e fotove</button></div><p class="note" style="margin-top:12px">Versioni 4.12 (v18)</p>');
 }
 function openLog(){modalState={k:'logs'};showModal('<button class="btn sm x" data-ui="close">Mbyll</button><h3>Ngjarjet</h3><div class="log" style="max-height:none">'+st.log.slice(0,60).map(l=>'<div>'+l+'</div>').join('')+'</div>')}
 function openRoomSheet(){
